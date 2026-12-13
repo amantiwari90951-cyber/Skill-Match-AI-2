@@ -26,8 +26,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   const handleLogin = async ({ email, password }) => {
-    setLoading(true);
-
     try {
       const response = await login({ email, password });
 
@@ -38,14 +36,10 @@ export function AuthProvider({ children }) {
       return response;
     } catch {
       return { message: "Unable to log in right now. Please try again." };
-    } finally {
-      setLoading(false);
     }
   };
 
   const handleRegister = async ({ username, email, password }) => {
-    setLoading(true);
-
     try {
       const response = await register({ username, email, password });
 
@@ -56,8 +50,6 @@ export function AuthProvider({ children }) {
       return response;
     } catch {
       return { message: "Unable to create your account right now. Please try again." };
-    } finally {
-      setLoading(false);
     }
   };
 

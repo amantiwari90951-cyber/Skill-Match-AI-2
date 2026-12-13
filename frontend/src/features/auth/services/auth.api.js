@@ -1,7 +1,9 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.DEV ? "http://localhost:3000" : window.location.origin,
+  baseURL: import.meta.env.DEV
+    ? `http://${window.location.hostname}:3000`
+    : window.location.origin,
   withCredentials: true,
 });
 

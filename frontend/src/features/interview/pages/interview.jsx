@@ -1,150 +1,139 @@
-import { useState } from 'react'
-import "../style/interview.scss"
-import { useInterview } from '../hooks/useInterview.js'
-import { useNavigate, useParams } from 'react-router'
+import { FileWarning, RefreshCw } from "lucide-react";
+import { useParams } from "react-router";
+import "../style/interview.scss";
+import { useInterview } from "../hooks/useInterview.js";
+import Navbar from "../../../components/Navbar";
+import Footer from "../../../components/Footer";
+import Skeleton from "../../../components/Skeleton";
+import EmptyState from "../../../components/EmptyState";
+import Button from "../../../components/Button";
+import ReportView from "../components/ReportView";
+import { useToast } from "../../../hooks/useToast";
 
-const Interview = () => {
-    const navigate = useNavigate()
-    const { interviewId } = useParams()
-    const { loading, report, getResumePdf } = useInterview()
-    const [activeTab, setActiveTab] = useState('technical')
+/**
+ * Authenticated interview report page displaying AI-generated questions, gaps, roadmap, and PDF export.
+ */
+export default function Interview() {
+  const { interviewId } = useParams();
+  const { loading, error, pdfLoading, pdfError, report, getReportById, getResumePdf } =
+    useInterview();
+  const { showToast } = useToast();
 
-    if (loading) {
-        return (
-            <main className='loading-screen'>
-                <h1>Loading your interview plan...</h1>
-            </main>
-        )
+  const handleDownloadPdf = async () => {
+    const result = await getResumePdf(interviewId);
+    if (result?.ok) {
+      showToast({
+        tone: "success",
+        title: "Resume downloaded",
+        message: "Your tailored ATS-friendly PDF resume has been saved.",
+      });
+    } else {
+      showToast({
+        tone: "error",
+        title: "PDF export failed",
+        message: result?.message || "Please try again in a moment.",
+      });
     }
+  };
 
-    if (!report) {
-        return (
-            <main className='loading-screen'>
-                <h1>Interview report not found.</h1>
-                <button className='generate-btn' onClick={() => navigate('/')}>Back to home</button>
-            </main>
-        )
-    }
-
-    const technicalQuestions = report.technicalQuestions || []
-    const behavioralQuestions = report.behavioralQuestions || []
-    const preparationPlan = report.preparationPlan || []
-    const skillGaps = report.skillGaps || []
-    const matchScore = report.matchScore ?? 0
-
-    const navItems = [
-        { key: 'technical', label: 'Technical Questions', icon: '⌃', count: technicalQuestions.length },
-        { key: 'behavioral', label: 'Behavioral Questions', icon: '◫', count: behavioralQuestions.length },
-        { key: 'roadmap', label: 'Road Map', icon: '↘', count: preparationPlan.length }
-    ]
-
-    const renderQuestionList = (items) => (
-        <div className='question-list'>
-            {items.map((item, index) => (
-                <div key={`${item.question}-${index}`} className='question-card'>
-                    <div className='question-card__header'>
-                        <span className='question-card__index'>Q{index + 1}</span>
-                        <p className='question-card__question'>{item.question}</p>
-                        <span className='question-card__chevron'>⌄</span>
-                    </div>
-                    <div className='question-card__body'>
-                        <div className='question-card__section'>
-                            <span className='question-card__tag question-card__tag--intention'>Intention</span>
-                            <p>{item.intention}</p>
-                        </div>
-                        <div className='question-card__section'>
-                            <span className='question-card__tag question-card__tag--answer'>Answer</span>
-                            <p>{item.answer}</p>
-                        </div>
-                    </div>
-                </div>
-            ))}
-        </div>
-    )
-
-    const renderRoadMap = () => (
-        <div className='roadmap-list'>
-            {preparationPlan.map((dayPlan, index) => (
-                <div key={`${dayPlan.focus}-${index}`} className='roadmap-day'>
-                    <div className='roadmap-day__header'>
-                        <span className='roadmap-day__badge'>Day {dayPlan.day}</span>
-                        <h3>{dayPlan.focus}</h3>
-                    </div>
-                    <ul>
-                        {(dayPlan.tasks || []).map((task, taskIndex) => (
-                            <li key={`${task}-${taskIndex}`}>{task}</li>
-                        ))}
-                    </ul>
-                </div>
-            ))}
-        </div>
-    )
-
+  if (loading) {
     return (
-        <main className='report-page'>
-            <div className='report-layout'>
-                <aside className='report-sidebar'>
-                    <div className='report-sidebar__label'>Sections</div>
-                    {navItems.map((item) => (
-                        <button
-                            key={item.key}
-                            type='button'
-                            className={`report-sidebar__item ${activeTab === item.key ? 'report-sidebar__item--active' : ''}`}
-                            onClick={() => setActiveTab(item.key)}
-                        >
-                            <span className='report-sidebar__icon'>{item.icon}</span>
-                            <span>{item.label}</span>
-                            <span className='report-sidebar__count'>{item.count}</span>
-                        </button>
-                    ))}
-                </aside>
-
-                <main className='report-content'>
-                    <div className='content-header'>
-                        <h1>{report.title || 'Technical Interview Plan'}</h1>
-                        <span className='content-header__count'>
-                            {activeTab === 'technical' ? `${technicalQuestions.length} questions` : activeTab === 'behavioral' ? `${behavioralQuestions.length} questions` : `${preparationPlan.length} days`}
-                        </span>
-                    </div>
-
-                    {activeTab === 'technical' && renderQuestionList(technicalQuestions)}
-                    {activeTab === 'behavioral' && renderQuestionList(behavioralQuestions)}
-                    {activeTab === 'roadmap' && renderRoadMap()}
-
-                    <div className='download-wrapper'>
-                        <button type='button' className='download-btn' onClick={() => getResumePdf(interviewId)}>
-                            Download Resume
-                        </button>
-                    </div>
-                </main>
-
-                <aside className='report-summary'>
-                    <div className='match-card'>
-                        <div className='match-score'>
-                            <span>{matchScore}</span>
-                            <small>%</small>
-                        </div>
-                        <p>Strong match for this role</p>
-                    </div>
-
-                    <div className='skill-card'>
-                        <h3>Skill Gaps</h3>
-                        {skillGaps.length > 0 ? (
-                            <ul>
-                                {skillGaps.map((skill, index) => (
-                                    <li key={`${skill.skill}-${index}`} className={`skill-pill skill-pill--${skill.severity || 'medium'}`}>
-                                        {skill.skill}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className='empty-state'>No major gaps identified.</p>
-                        )}
-                    </div>
-                </aside>
+      <div className="report-shell">
+        <Navbar />
+        <main id="main-content" className="report-page" aria-busy="true" aria-label="Loading report">
+          <div className="report-hero">
+            <Skeleton width={120} height={120} radius="50%" />
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "100%" }}>
+              <Skeleton width="140px" height={22} />
+              <Skeleton width="65%" height={32} />
+              <Skeleton width="85%" height={18} />
             </div>
+          </div>
+          <div className="report-layout">
+            <div className="report-sidebar">
+              <Skeleton width="100%" height={40} />
+              <Skeleton width="100%" height={40} />
+              <Skeleton width="100%" height={40} />
+            </div>
+            <div className="report-content">
+              <Skeleton width="40%" height={28} />
+              <Skeleton width="100%" height={90} />
+              <Skeleton width="100%" height={90} />
+              <Skeleton width="100%" height={90} />
+            </div>
+            <div className="report-summary">
+              <div className="summary-card">
+                <Skeleton width="50%" height={20} />
+                <Skeleton width="100%" height={120} />
+              </div>
+            </div>
+          </div>
         </main>
-    )
-}
+        <Footer />
+      </div>
+    );
+  }
 
-export default Interview
+  if (error && !report) {
+    return (
+      <div className="report-shell">
+        <Navbar />
+        <main id="main-content" className="loading-screen">
+          <EmptyState
+            icon={FileWarning}
+            title={error === "Interview report not found." ? "Interview report not found" : "Could not load report"}
+            description={
+              error === "Interview report not found."
+                ? "This report may not exist or may belong to a different account."
+                : error
+            }
+            action={
+              <div className="empty-actions">
+                <Button variant="primary" onClick={() => getReportById(interviewId)}>
+                  <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />
+                  Retry
+                </Button>
+                <Button to="/app" variant="secondary">
+                  Back to Workspace
+                </Button>
+              </div>
+            }
+          />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!report) {
+    return (
+      <div className="report-shell">
+        <Navbar />
+        <main id="main-content" className="loading-screen">
+          <EmptyState
+            icon={FileWarning}
+            title="Interview report not found"
+            description="We could not find a report for this link. Return to your workspace to create or open a report."
+            action={
+              <Button to="/app" variant="primary">
+                Back to Workspace
+              </Button>
+            }
+          />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <ReportView
+      report={report}
+      reportId={interviewId}
+      isDemo={false}
+      onDownloadPdf={handleDownloadPdf}
+      isDownloading={pdfLoading}
+      pdfError={pdfError}
+    />
+  );
+}

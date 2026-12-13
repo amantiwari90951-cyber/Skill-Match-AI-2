@@ -1,22 +1,67 @@
+/* eslint-disable react-refresh/only-export-components */
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router";
-import Login from "./features/auth/pages/login";
-import Register from "./features/auth/pages/register";
 import Protected from "./features/auth/components/Protected";
-import Home from "./features/interview/pages/Home";
-import Interview from "./features/interview/pages/interview";
+import { RootEntry, RouteFallback } from "./components/RouteShell";
+
+const Landing = lazy(() => import("./features/landing/pages/Landing"));
+const CompanyQuestions = lazy(() => import("./features/services/pages/CompanyQuestions"));
+const Experience = lazy(() => import("./features/services/pages/Experience"));
+const Demo = lazy(() => import("./features/demo/pages/Demo"));
+const DemoReport = lazy(() => import("./features/demo/pages/DemoReport"));
+const Privacy = lazy(() => import("./features/privacy/pages/Privacy"));
+const Login = lazy(() => import("./features/auth/pages/login"));
+const Register = lazy(() => import("./features/auth/pages/register"));
+const Home = lazy(() => import("./features/interview/pages/Home"));
+const Interview = lazy(() => import("./features/interview/pages/interview"));
+const NotFound = lazy(() => import("./components/NotFound"));
+
+const withSuspense = (element) => <Suspense fallback={<RouteFallback />}>{element}</Suspense>;
 
 export const router = createBrowserRouter([
   {
+    path: "/",
+    element: withSuspense(
+      <RootEntry>
+        <Landing />
+      </RootEntry>
+    ),
+  },
+  {
+    path: "/welcome",
+    element: withSuspense(<Landing />),
+  },
+  {
+    path: "/demo",
+    element: withSuspense(<Demo />),
+  },
+  {
+    path: "/demo/report",
+    element: withSuspense(<DemoReport />),
+  },
+  {
+    path: "/privacy",
+    element: withSuspense(<Privacy />),
+  },
+  {
+    path: "/services/company-questions",
+    element: withSuspense(<CompanyQuestions />),
+  },
+  {
+    path: "/services/experience",
+    element: withSuspense(<Experience />),
+  },
+  {
     path: "/login",
-    element: <Login />,
+    element: withSuspense(<Login />),
   },
   {
     path: "/register",
-    element: <Register />,
+    element: withSuspense(<Register />),
   },
   {
-    path: "/",
-    element: (
+    path: "/app",
+    element: withSuspense(
       <Protected>
         <Home />
       </Protected>
@@ -24,10 +69,14 @@ export const router = createBrowserRouter([
   },
   {
     path: "/interview/:interviewId",
-    element: (
+    element: withSuspense(
       <Protected>
         <Interview />
       </Protected>
     ),
+  },
+  {
+    path: "*",
+    element: withSuspense(<NotFound />),
   },
 ]);
